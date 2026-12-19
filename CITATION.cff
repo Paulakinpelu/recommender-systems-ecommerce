@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata in this file."
+type: software
+title: "Recommender Systems for E-commerce"
+abstract: "An interactive live demo of recommender systems for e-commerce."
+authors:
+  - family-names: "Akinpelu"
+    given-names: "Paul"
+    orcid: "https://orcid.org/0009-0007-4489-5642"
+repository-code: "https://github.com/Paulakinpelu/recommender-systems-ecommerce"
+url: "https://paulakinpelu.github.io/recommender-systems-ecommerce/"
+date-released: "2026-12-19"
+keywords:
+  - "recommender systems"
+  - "e-commerce"
+  - "machine learning"
