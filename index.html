@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recommender Systems for E-commerce — Paul Akinpelu</title>
+<meta name="description" content="Interactive e-commerce recommender demo: content-based TF-IDF and collaborative filtering with explainable recommendations, by Paul Akinpelu.">
+<style>
+body{font-family:system-ui,Arial,sans-serif;margin:0;background:#f6f7f9;color:#17202a}
+header{background:#12355b;color:#fff;padding:28px 20px}header a{color:#ffd166}
+main{max-width:1100px;margin:auto;padding:20px}
+.card{background:#fff;border-radius:12px;padding:18px;margin:16px 0;box-shadow:0 2px 10px #0001}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.product{border:1px solid #e3e7ee;border-radius:10px;padding:12px}
+.stars button{font-size:20px;background:none;border:0;cursor:pointer;color:#bbb;padding:1px}
+.stars button.on{color:#f5a623}
+.bar{height:14px;background:#e8edf3;border-radius:7px;overflow:hidden}.bar i{display:block;height:100%;background:#2a9d8f}
+.small{color:#5a6b7c;font-size:14px} .tag{background:#eef3f8;border-radius:12px;padding:2px 8px;font-size:12px;margin-right:4px}
+button.action{background:#12355b;color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer}
+footer{padding:24px;text-align:center;color:#5a6b7c} footer a{color:#12355b}
+</style></head><body>
+<header><h1>Recommender Systems for E-commerce</h1>
+<p>Rate products you like. The app blends <strong>content-based filtering</strong> (TF-IDF over category, brand and tags)
+with <strong>user-based collaborative filtering</strong> (cosine similarity to sample shoppers) and explains every recommendation.
+All computation runs in your browser — no data leaves this page.</p>
+<p><a href="https://github.com/sponsors/Paulakinpelu">Sponsor on GitHub</a> ·
+<a href="https://paulakinpelu.github.io/">Homepage</a> ·
+<a href="https://scholar.google.com/citations?user=SHcDA0QAAAAJ&amp;hl=en">Google Scholar</a> ·
+<a href="https://orcid.org/0009-0007-4489-5642">ORCID</a></p></header>
+<main>
+<section class="card"><h2>1. Rate products</h2>
+<p class="small">Or start as a sample shopper:
+<select id="preset"><option value="">— choose —</option></select>
+<button class="action" id="clear">Clear ratings</button></p>
+<div class="grid" id="catalogue"></div></section>
+
+<section class="card"><h2>2. Blend</h2>
+<label>Content-based weight α: <strong id="alphaVal">0.50</strong>
+<input type="range" id="alpha" min="0" max="1" step="0.05" value="0.5" style="width:100%"></label>
+<p class="small">α = 1 is pure content-based; α = 0 is pure collaborative filtering. Hybrid score = α·content + (1−α)·collaborative.</p>
+<div id="neighbours"></div></section>
+
+<section class="card"><h2>3. Your recommendations</h2><div id="results"></div></section>
+
+<section class="card"><h2>How it works</h2>
+<ul><li><strong>Content-based:</strong> each product becomes a TF-IDF vector of its category, brand and tags; your taste profile is the rating-weighted average of items you rated, and products are scored by cosine similarity.</li>
+<li><strong>Collaborative:</strong> your ratings are compared with sample shoppers by cosine similarity; predicted ratings are similarity-weighted averages of neighbours' ratings.</li>
+<li><strong>Explainability:</strong> each recommendation states shared tags, content-match strength and which similar shoppers rated it.</li>
+<li><strong>Cold start:</strong> with no ratings, recommendations fall back to neighbour popularity — rate a few items to personalise.</li></ul>
+<p class="small">Demo catalogue and shoppers are synthetic sample data for illustration.</p></section>
+</main>
+<footer>Built by Paul Akinpelu · <a href="https://github.com/Paulakinpelu">GitHub</a> ·
+<a href="https://doi.org/10.5281/zenodo.25418501">Latest research (DOI)</a> ·
+<a href="https://github.com/sponsors/Paulakinpelu">Support this work</a></footer>
+<script src="recommender.js"></script>
+<script>
+var myRatings={};
+var cat=document.getElementById("catalogue"), preset=document.getElementById("preset");
+Object.keys(Recommender.USERS).forEach(function(u){var o=document.createElement("option");o.value=u;o.textContent=u;preset.appendChild(o);});
+function renderCatalogue(){
+  cat.innerHTML=Recommender.PRODUCTS.map(function(p){
+    var stars=[1,2,3,4,5].map(function(n){
+      return '<button data-id="'+p.id+'" data-n="'+n+'" class="'+(myRatings[p.id]>=n?"on":"")+'" aria-label="Rate '+n+'">★</button>';
+    }).join("");
+    return '<div class="product"><strong>'+p.name+'</strong><div class="small">'+p.category+' · '+p.brand+' · £'+p.price+' · ★'+p.rating+'</div>'+
+      '<div>'+p.tags.map(function(t){return '<span class="tag">'+t+'</span>';}).join("")+'</div>'+
+      '<div class="stars">'+stars+'</div></div>';
+  }).join("");
+  cat.querySelectorAll(".stars button").forEach(function(b){
+    b.onclick=function(){ var id=b.dataset.id,n=+b.dataset.n;
+      if(myRatings[id]===n) delete myRatings[id]; else myRatings[id]=n;
+      renderCatalogue(); renderResults(); };
+  });
+}
+function renderResults(){
+  var alpha=+document.getElementById("alpha").value;
+  document.getElementById("alphaVal").textContent=alpha.toFixed(2);
+  var out=Recommender.recommend(Recommender.PRODUCTS,myRatings,Recommender.USERS,alpha);
+  var sims=Object.entries(out.sims).sort(function(a,b){return b[1]-a[1];});
+  document.getElementById("neighbours").innerHTML="<h3>Similar shoppers</h3>"+
+    (Object.keys(myRatings).length? sims.map(function(s){
+      return '<div>'+s[0]+' — similarity '+s[1].toFixed(2)+'<div class="bar"><i style="width:'+Math.round(s[1]*100)+'%"></i></div></div>';
+    }).join("") : '<p class="small">Rate at least two products that sample shoppers also rated to find neighbours.</p>');
+  document.getElementById("results").innerHTML=out.recommendations.slice(0,10).map(function(r,i){
+    var p=r.product;
+    return '<div class="product" style="margin:10px 0"><strong>'+(i+1)+'. '+p.name+'</strong> '+
+      '<span class="small">'+p.category+' · £'+p.price+'</span>'+
+      '<div>Hybrid score <strong>'+r.hybrid.toFixed(3)+'</strong> (content '+r.content.toFixed(3)+', collaborative '+r.collaborative.toFixed(3)+')</div>'+
+      '<div class="bar"><i style="width:'+Math.round(r.hybrid*100)+'%"></i></div>'+
+      '<p class="small">'+r.explanation+'</p></div>';
+  }).join("");
+}
+preset.onchange=function(){ myRatings=Object.assign({},Recommender.USERS[preset.value]||{}); renderCatalogue(); renderResults(); };
+document.getElementById("clear").onclick=function(){ myRatings={}; preset.value=""; renderCatalogue(); renderResults(); };
+document.getElementById("alpha").oninput=renderResults;
+renderCatalogue(); renderResults();
+</script></body></html>
