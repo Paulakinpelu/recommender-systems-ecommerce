@@ -19,3 +19,9 @@ Sponsor: https://github.com/sponsors/Paulakinpelu · Homepage: https://paulakinp
 Scholar: https://scholar.google.com/citations?user=SHcDA0QAAAAJ&hl=en · ORCID: https://orcid.org/0009-0007-4489-5642
 
 #OpenSource #GitHubSponsors #MachineLearning #DataScience #RecommenderSystems #Ecommerce
+
+## ♥ Support
+
+[![♥ Support](https://img.shields.io/badge/%E2%99%A5_Support-Paulakinpelu-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Paulakinpelu)
+
+If this project helps you, please consider sponsoring @Paulakinpelu on GitHub Sponsors.
